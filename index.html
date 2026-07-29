@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Разбей рубиновый блок</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05040a}
+  body{font-family:Arial,Helvetica,sans-serif;color:white}
+
+  .game{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    overflow:hidden;
+    background:#05040a;
+  }
+
+  .design{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center;
+    user-select:none;
+    pointer-events:none;
+  }
+
+  .shade{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.06);
+    pointer-events:none;
+  }
+
+  .block-hitbox{
+    position:absolute;
+    left:15%;
+    top:18%;
+    width:70%;
+    height:60%;
+    cursor:pointer;
+    touch-action:manipulation;
+    border-radius:0;
+    transform-origin:center;
+    z-index:5;
+  }
+
+  .block-hitbox.hit{
+    animation:blockHit .11s ease-out;
+  }
+
+  @keyframes blockHit{
+    0%{transform:scale(1)}
+    35%{transform:scale(.965) rotate(-.4deg)}
+    70%{transform:scale(1.018) rotate(.35deg)}
+    100%{transform:scale(1)}
+  }
+
+  .screen-shake{
+    animation:screenShake .12s linear;
+  }
+
+  @keyframes screenShake{
+    0%,100%{transform:translate(0)}
+    25%{transform:translate(-5px,3px)}
+    50%{transform:translate(5px,-3px)}
+    75%{transform:translate(-3px,-2px)}
+  }
+
+  .crack{
+    position:absolute;
+    pointer-events:none;
+    z-index:7;
+    opacity:0;
+    left:16%;
+    top:20%;
+    width:68%;
+    height:56%;
+    transition:opacity .18s ease;
+    mix-blend-mode:multiply;
+  }
+
+  .crack::before,.crack::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-repeat:no-repeat;
+    background-position:center;
+    background-size:100% 100%;
+  }
+
+  .crack1::before{
+    background-image:
+      linear-gradient(28deg,transparent 47%,#050305 48% 51%,transparent 52%),
+      linear-gradient(113deg,transparent 48%,#050305 49% 52%,transparent 53%);
+  }
+  .crack2::before{
+    background-image:
+      linear-gradient(25deg,transparent 46%,#040204 47% 52%,transparent 53%),
+      linear-gradient(112deg,transparent 46%,#040204 47% 52%,transparent 53%),
+      linear-gradient(72deg,transparent 46%,#040204 47% 52%,transparent 53%);
+  }
+  .crack3::before{
+    background-image:
+      linear-gradient(20deg,transparent 45%,#020102 46% 54%,transparent 55%),
+      linear-gradient(65deg,transparent 45%,#020102 46% 54%,transparent 55%),
+      linear-gradient(110deg,transparent 45%,#020102 46% 54%,transparent 55%),
+      linear-gradient(155deg,transparent 45%,#020102 46% 54%,transparent 55%);
+  }
+
+  .top-counter{
+    position:absolute;
+    right:4.2%;
+    top:4.2%;
+    z-index:10;
+    min-width:170px;
+    padding:12px 16px;
+    text-align:center;
+    background:rgba(6,7,12,.78);
+    border:3px solid #323746;
+    box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 18px rgba(255,35,70,.22);
+  }
+
+  .top-counter .label{
+    font-size:clamp(12px,1.4vw,19px);
+    color:#ff4b68;
+    font-weight:900;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  .top-counter .num{
+    display:block;
+    margin-top:5px;
+    font-size:clamp(25px,3.2vw,48px);
+    font-weight:900;
+    text-shadow:3px 3px 0 #000;
+  }
+
+  .progress-box{
+    position:absolute;
+    left:30%;
+    top:9%;
+    width:40%;
+    z-index:10;
+    text-align:center;
+  }
+
+  .progress-title{
+    font-size:clamp(15px,2vw,27px);
+    font-weight:900;
+    text-shadow:3px 3px 0 #000;
+    margin-bottom:7px;
+  }
+
+  .progress{
+    height:24px;
+    padding:3px;
+    border:3px solid #2c111a;
+    background:#08070c;
+    box-shadow:0 0 12px rgba(255,34,76,.42);
+  }
+
+  .progress-fill{
+    height:100%;
+    width:100%;
+    background:
+      repeating-linear-gradient(90deg,#ff173f 0 24px,#b70729 24px 48px);
+    box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);
+    transition:width .15s linear;
+  }
+
+  .percent{
+    margin-top:5px;
+    font-size:clamp(16px,2vw,27px);
+    font-weight:900;
+    text-shadow:2px 2px 0 #000;
+  }
+
+  .bottom-panel{
+    position:absolute;
+    left:25%;
+    bottom:6%;
+    width:50%;
+    z-index:10;
+    padding:13px 15px 11px;
+    background:rgba(7,8,13,.88);
+    border:3px solid #323746;
+    box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 20px rgba(255,31,67,.18);
+    text-align:center;
+  }
+
+  .bottom-panel .main{
+    font-size:clamp(18px,2.5vw,35px);
+    font-weight:900;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    text-shadow:3px 3px 0 #000;
+  }
+
+  .bottom-panel .main span{color:#ff3a5f}
+  .bottom-panel .sub{
+    margin-top:4px;
+    font-size:clamp(13px,1.6vw,22px);
+    color:#d9d9de;
+  }
+
+  .particle{
+    position:absolute;
+    width:12px;
+    height:12px;
+    background:#ff2b52;
+    border:2px solid #6d071c;
+    z-index:12;
+    pointer-events:none;
+    animation:burst .65s ease-out forwards;
+  }
+
+  @keyframes burst{
+    to{
+      transform:translate(var(--x),var(--y)) rotate(var(--r));
+      opacity:0;
+    }
+  }
+
+  .result{
+    position:absolute;
+    inset:0;
+    z-index:30;
+    background:
+      radial-gradient(circle at center,rgba(62,255,100,.24),transparent 36%),
+      rgba(3,4,8,.91);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .result.hidden{display:none}
+
+  .result-card{
+    width:min(92vw,620px);
+    text-align:center;
+    padding:30px 22px;
+    background:linear-gradient(180deg,#11131b,#090b11);
+    border:4px solid #3c4352;
+    box-shadow:0 0 0 3px #020306,0 0 55px rgba(69,255,106,.38);
+    animation:resultIn .45s ease-out;
+  }
+
+  @keyframes resultIn{
+    from{transform:scale(.82);opacity:0}
+    to{transform:scale(1);opacity:1}
+  }
+
+  .result-title{
+    font-size:clamp(28px,5vw,54px);
+    font-weight:900;
+    color:#7aff8b;
+    text-shadow:4px 4px 0 #071309;
+  }
+
+  .slime-core{
+    width:min(46vw,230px);
+    aspect-ratio:1;
+    margin:22px auto;
+    background:
+      radial-gradient(circle at 34% 28%,#e7ffe8 0 6%,transparent 7%),
+      radial-gradient(circle,#a4ffab 0 21%,#53da61 22% 46%,#1c8330 47% 70%,#0d3e17 71%);
+    border:12px solid #112816;
+    box-shadow:0 0 0 8px #75ff83,0 0 46px #59ff6e,0 0 100px rgba(67,255,92,.68);
+  }
+
+  .loot-name{
+    font-size:clamp(20px,3vw,34px);
+    font-weight:900;
+    color:#fff;
+  }
+
+  .result p{
+    color:#bcc6bd;
+    line-height:1.45;
+    font-size:16px;
+  }
+
+  button{
+    width:min(100%,390px);
+    padding:15px 18px;
+    border:4px solid #276d31;
+    background:#68dd76;
+    color:#07100a;
+    font-weight:900;
+    font-size:18px;
+    text-transform:uppercase;
+    box-shadow:0 6px 0 #123b19;
+    cursor:pointer;
+  }
+
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #123b19}
+
+  .coords{
+    margin:20px auto 0;
+    padding:16px;
+    background:#06090b;
+    border:3px solid #3c4b41;
+  }
+
+  .coords.hidden{display:none}
+  .coords small{display:block;color:#9ba9a0;margin-bottom:6px}
+  .coords strong{font-size:28px;color:#fff275}
+  .restart{margin-top:16px;color:#9ca6a0;text-decoration:underline;cursor:pointer}
+
+  @media(max-width:700px){
+    .block-hitbox{left:9%;top:22%;width:82%;height:52%}
+    .crack{left:11%;top:24%;width:78%;height:48%}
+    .progress-box{left:18%;width:64%;top:10%}
+    .top-counter{right:2.5%;top:2.5%;min-width:125px;padding:8px 10px}
+    .bottom-panel{left:8%;width:84%;bottom:4%}
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <img src="ruby_game_design.png" class="design" alt="">
+  <div class="shade"></div>
+
+  <div class="progress-box">
+    <div class="progress-title">ПРОЧНОСТЬ БЛОКА</div>
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="percent" id="percent">100%</div>
+  </div>
+
+  <div class="top-counter">
+    <div class="label">Ударов</div>
+    <span class="num"><span id="hits">0</span> / 30</span>
+  </div>
+
+  <div class="crack crack1" id="crack1"></div>
+  <div class="crack crack2" id="crack2"></div>
+  <div class="crack crack3" id="crack3"></div>
+
+  <div class="block-hitbox" id="blockHitbox" aria-label="Рубиновый блок"></div>
+
+  <div class="bottom-panel">
+    <div class="main">⛏ Нажимай <span>на блок!</span> ⛏</div>
+    <div class="sub">Осталось: <span id="remaining">30</span> ударов</div>
+  </div>
+
+  <div class="result hidden" id="result">
+    <div class="result-card">
+      <div class="result-title">БЛОК РАЗРУШЕН!</div>
+      <div class="slime-core"></div>
+      <div class="loot-name">ЯДРО ПОРТАЛЬНОЙ СЛИЗИ</div>
+      <p>Артефакт выпал из рубинового блока, но отлетел в другое место.</p>
+      <button id="showCoords">Показать координаты</button>
+      <div class="coords hidden" id="coords">
+        <small>СЛЕДУЮЩАЯ ЛОКАЦИЯ</small>
+        <strong id="locationText">ВАННАЯ КОМНАТА</strong>
+      </div>
+      <div class="restart" id="restart">Пройти ещё раз</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOTAL_HITS = 30;
+const NEXT_LOCATION = "ВАННАЯ КОМНАТА";
+
+const game = document.getElementById("game");
+const block = document.getElementById("blockHitbox");
+const hitsEl = document.getElementById("hits");
+const remainingEl = document.getElementById("remaining");
+const percentEl = document.getElementById("percent");
+const progressFill = document.getElementById("progressFill");
+const crack1 = document.getElementById("crack1");
+const crack2 = document.getElementById("crack2");
+const crack3 = document.getElementById("crack3");
+const result = document.getElementById("result");
+const coords = document.getElementById("coords");
+const showCoords = document.getElementById("showCoords");
+const restart = document.getElementById("restart");
+document.getElementById("locationText").textContent = NEXT_LOCATION;
+
+let hits = 0;
+let finished = false;
+let audioCtx = null;
+
+function sound(strong=false){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = strong ? "sawtooth" : "square";
+    osc.frequency.setValueAtTime(strong ? 90 : 140 + Math.random()*35, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(strong ? 38 : 75, audioCtx.currentTime + (strong ? .35 : .09));
+    gain.gain.setValueAtTime(strong ? .15 : .045, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + (strong ? .36 : .1));
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + (strong ? .37 : .11));
+  }catch(e){}
+}
+
+function particles(count,strong=false){
+  const r = block.getBoundingClientRect();
+  for(let i=0;i<count;i++){
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.style.left = (r.left + r.width*(.25 + Math.random()*.5)) + "px";
+    p.style.top = (r.top + r.height*(.25 + Math.random()*.5)) + "px";
+    const spread = strong ? 220 : 65;
+    p.style.setProperty("--x", ((Math.random()-.5)*spread)+"px");
+    p.style.setProperty("--y", ((Math.random()-.72)*spread)+"px");
+    p.style.setProperty("--r", ((Math.random()-.5)*520)+"deg");
+    game.appendChild(p);
+    setTimeout(()=>p.remove(),700);
+  }
+}
+
+function updateCracks(){
+  crack1.style.opacity = hits >= 7 ? 1 : 0;
+  crack2.style.opacity = hits >= 15 ? 1 : 0;
+  crack3.style.opacity = hits >= 23 ? 1 : 0;
+}
+
+function hit(){
+  if(finished) return;
+  hits++;
+  const remaining = TOTAL_HITS - hits;
+  const percent = Math.max(0,Math.round((remaining/TOTAL_HITS)*100));
+
+  hitsEl.textContent = hits;
+  remainingEl.textContent = remaining;
+  percentEl.textContent = percent + "%";
+  progressFill.style.width = percent + "%";
+
+  block.classList.remove("hit");
+  void block.offsetWidth;
+  block.classList.add("hit");
+
+  game.classList.remove("screen-shake");
+  void game.offsetWidth;
+  game.classList.add("screen-shake");
+
+  sound(false);
+  particles(5,false);
+  updateCracks();
+
+  if(hits >= TOTAL_HITS) finish();
+}
+
+function finish(){
+  finished = true;
+  sound(true);
+  particles(50,true);
+  game.animate(
+    [
+      {transform:"translate(0,0)"},
+      {transform:"translate(-11px,7px)"},
+      {transform:"translate(10px,-6px)"},
+      {transform:"translate(-8px,-4px)"},
+      {transform:"translate(0,0)"}
+    ],
+    {duration:480}
+  );
+  setTimeout(()=>result.classList.remove("hidden"),500);
+}
+
+showCoords.addEventListener("click",()=>{
+  coords.classList.remove("hidden");
+  showCoords.style.display = "none";
+});
+
+restart.addEventListener("click",()=>{
+  hits = 0;
+  finished = false;
+  hitsEl.textContent = "0";
+  remainingEl.textContent = "30";
+  percentEl.textContent = "100%";
+  progressFill.style.width = "100%";
+  crack1.style.opacity = 0;
+  crack2.style.opacity = 0;
+  crack3.style.opacity = 0;
+  coords.classList.add("hidden");
+  showCoords.style.display = "";
+  result.classList.add("hidden");
+});
+
+block.addEventListener("click",hit);
+block.addEventListener("touchstart",(e)=>{e.preventDefault();hit()},{passive:false});
+</script>
+</body>
+</html>
